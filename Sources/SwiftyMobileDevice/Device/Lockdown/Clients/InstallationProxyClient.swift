@@ -240,14 +240,14 @@ public final class InstallationProxyClient: LockdownService {
             var rawCode: UInt64 = 0
             guard let type = Error(instproxy_status_get_error(raw, &rawName, &rawDetails, &rawCode)),
                 let name = rawName.flatMap({
-                    String(bytesNoCopy: $0, length: strlen($0), encoding: .utf8, freeWhenDone: true)
+                    CAPI<CAPINoError>.takeString($0)
                 })
                 else { return nil }
 
             self.type = type
             self.name = name
             self.details = rawDetails.flatMap {
-                String(bytesNoCopy: $0, length: strlen($0), encoding: .utf8, freeWhenDone: true)
+                CAPI<CAPINoError>.takeString($0)
             }
             self.code = .init(rawCode)
         }
@@ -406,7 +406,7 @@ public final class InstallationProxyClient: LockdownService {
 
         // Note: build performance
         let err = try encoder.withEncoded(options) { (rawOptions: plist_t) -> instproxy_error_t in
-            package.withUnsafeFileSystemRepresentation { (path: UnsafePointer<Int8>?) -> instproxy_error_t in
+            package.withDevicePath { (path: UnsafePointer<Int8>?) -> instproxy_error_t in
                 fn(raw, path, rawOptions, requestCallbackC, userData.opaque())
             }
         }

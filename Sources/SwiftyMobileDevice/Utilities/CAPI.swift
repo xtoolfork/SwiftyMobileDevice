@@ -105,6 +105,19 @@ extension CAPI {
         }
     }
 
+    /// A UTF-8 string from a buffer libimobiledevice malloc'd and handed over.
+    static func takeString(_ bytes: UnsafeMutablePointer<Int8>) -> String? {
+        #if os(Windows)
+        // Foundation on Windows releases `bytesNoCopy` strings with _aligned_free, which
+        // corrupts the heap for a plain malloc'd buffer: copy it, then free it.
+        defer { free(bytes) }
+        let buffer = UnsafeRawBufferPointer(start: bytes, count: strlen(bytes))
+        return String(bytes: buffer, encoding: .utf8)
+        #else
+        return String(bytesNoCopy: bytes, length: strlen(bytes), encoding: .utf8, freeWhenDone: true)
+        #endif
+    }
+
     static func getString(
         isOwner: Bool = true,
         parseFn: (inout UnsafeMutablePointer<Int8>?) -> Error.Raw
@@ -113,7 +126,7 @@ extension CAPI {
         try check(parseFn(&bytes))
         return try bytes.flatMap {
             if isOwner {
-                return String(bytesNoCopy: $0, length: strlen($0), encoding: .utf8, freeWhenDone: true)
+                return takeString($0)
             } else {
                 return String(cString: $0)
             }

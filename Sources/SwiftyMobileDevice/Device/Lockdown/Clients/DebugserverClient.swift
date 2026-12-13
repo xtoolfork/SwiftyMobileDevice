@@ -87,7 +87,7 @@ public final class DebugserverClient: LockdownService {
     }
 
     public func launch(executable: URL, arguments: [String]) throws -> String {
-        var rawArgs = [executable.withUnsafeFileSystemRepresentation { strdup($0!) }]
+        var rawArgs = [executable.withDevicePath { strdup($0!) }]
             + arguments.map { strdup($0) }
         defer { rawArgs.forEach { $0.map { free($0) } } }
         return try CAPI<Error>.getString {

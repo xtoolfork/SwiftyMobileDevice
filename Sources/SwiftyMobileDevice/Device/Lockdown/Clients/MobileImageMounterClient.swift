@@ -89,7 +89,7 @@ public final class MobileImageMounterClient: LockdownService {
     ) throws -> T {
         // the url is ignored on iOS >= 7
         let url = imageURL ?? URL(fileURLWithPath: "/private/var/mobile/Media/PublicStaging/staging.dimage")
-        return try url.withUnsafeFileSystemRepresentation { destRaw in
+        return try url.withDevicePath { destRaw in
             try signature.withUnsafeBytes { sigBuf in
                 let sigBound = sigBuf.bindMemory(to: Int8.self)
                 return try decoder.decode(resultType) {

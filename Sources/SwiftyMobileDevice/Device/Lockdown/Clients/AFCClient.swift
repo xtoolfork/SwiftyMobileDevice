@@ -247,7 +247,7 @@ public final class AFCClient: LockdownService {
     }
 
     public func contentsOfDirectory(at url: URL) throws -> [String] {
-        try url.withUnsafeFileSystemRepresentation { path in
+        try url.withDevicePath { path in
             try CAPI<Error>.getNullTerminatedArray(
                 parseFn: { afc_read_directory(raw, path, &$0) },
                 freeFn: { afc_dictionary_free($0) }
@@ -256,7 +256,7 @@ public final class AFCClient: LockdownService {
     }
 
     public func fileInfo(for url: URL) throws -> [String: String] {
-        try url.withUnsafeFileSystemRepresentation { path in
+        try url.withDevicePath { path in
             try CAPI<Error>.getDictionary(
                 parseFn: { afc_get_file_info(raw, path, &$0) },
                 freeFn: { afc_dictionary_free($0) }
@@ -277,7 +277,7 @@ public final class AFCClient: LockdownService {
 
     public func open(_ url: URL, mode: File.Mode) throws -> File {
         var handle: UInt64 = 0
-        try url.withUnsafeFileSystemRepresentation { path in
+        try url.withDevicePath { path in
             try CAPI<Error>.check(afc_file_open(raw, path, mode.raw, &handle))
         }
         guard let file = File(client: self, handle: handle)
@@ -286,46 +286,46 @@ public final class AFCClient: LockdownService {
     }
 
     public func removeItem(at url: URL) throws {
-        try url.withUnsafeFileSystemRepresentation {
+        try url.withDevicePath {
             try CAPI<Error>.check(afc_remove_path(raw, $0))
         }
     }
 
     public func moveItem(at url: URL, to newURL: URL) throws {
-        try url.withUnsafeFileSystemRepresentation { path in
-            try newURL.withUnsafeFileSystemRepresentation { newPath in
+        try url.withDevicePath { path in
+            try newURL.withDevicePath { newPath in
                 try CAPI<Error>.check(afc_rename_path(raw, path, newPath))
             }
         }
     }
 
     public func createDirectory(at url: URL) throws {
-        try url.withUnsafeFileSystemRepresentation { path in
+        try url.withDevicePath { path in
             try CAPI<Error>.check(afc_make_directory(raw, path))
         }
     }
 
     public func truncateFile(at url: URL, to newSize: Int) throws {
-        try url.withUnsafeFileSystemRepresentation { path in
+        try url.withDevicePath { path in
             try CAPI<Error>.check(afc_truncate(raw, path, .init(newSize)))
         }
     }
 
     public func linkItem(at destination: String, to newURL: URL, type: LinkType) throws {
-        try newURL.withUnsafeFileSystemRepresentation { newPath in
+        try newURL.withDevicePath { newPath in
             try CAPI<Error>.check(afc_make_link(raw, type.raw, destination, newPath))
         }
     }
 
     public func setTime(at url: URL, to date: Date) throws {
         let ns = UInt64(date.timeIntervalSince1970 * 1_000_000_000)
-        try url.withUnsafeFileSystemRepresentation { path in
+        try url.withDevicePath { path in
             try CAPI<Error>.check(afc_set_file_time(raw, path, ns))
         }
     }
 
     public func removeItemAndContents(at url: URL) throws {
-        try url.withUnsafeFileSystemRepresentation { path in
+        try url.withDevicePath { path in
             try CAPI<Error>.check(afc_remove_path_and_contents(raw, path))
         }
     }
